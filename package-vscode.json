@@ -1,0 +1,84 @@
+{
+  "name": "ai-os-extension",
+  "displayName": "AI OS Engine",
+  "description": "Production-grade AI-driven code execution inside VS Code",
+  "version": "0.1.0",
+  "publisher": "ai-os",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "AI",
+    "Code Generation",
+    "Developer Tools"
+  ],
+  "activationEvents": [
+    "onCommand:ai-os.initializeProject"
+  ],
+  "main": "./dist/src/vscode-integration.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "ai-os.initializeProject",
+        "title": "AI OS: Initialize Project",
+        "category": "AI OS"
+      },
+      {
+        "command": "ai-os.executeStep",
+        "title": "AI OS: Execute Current Step",
+        "category": "AI OS"
+      },
+      {
+        "command": "ai-os.executePlan",
+        "title": "AI OS: Execute Full Plan",
+        "category": "AI OS"
+      },
+      {
+        "command": "ai-os.surgicalEdit",
+        "title": "AI OS: Surgical Edit",
+        "category": "AI OS"
+      },
+      {
+        "command": "ai-os.showStatus",
+        "title": "AI OS: Show Status",
+        "category": "AI OS"
+      },
+      {
+        "command": "ai-os.reset",
+        "title": "AI OS: Reset Project",
+        "category": "AI OS"
+      }
+    ],
+    "configuration": {
+      "title": "AI OS Engine",
+      "properties": {
+        "ai-os.provider": {
+          "type": "string",
+          "default": "openrouter",
+          "enum": [
+            "openrouter",
+            "github",
+            "anthropic"
+          ],
+          "description": "AI provider to use"
+        },
+        "ai-os.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "API key for selected provider (or use env vars)"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "test": "echo \"Tests coming soon\""
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.85.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  }
+}

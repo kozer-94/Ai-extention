@@ -1,0 +1,34 @@
+{
+  "name": "ai-os-engine",
+  "version": "0.1.0",
+  "description": "AI OS Context Engine - Production-ready TypeScript system for intelligent code execution",
+  "main": "dist/src/orchestration/index.js",
+  "types": "dist/src/orchestration/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "start": "node dist/src/orchestration/orchestrator.js",
+    "test": "echo \"Tests coming soon\" && exit 0",
+    "clean": "rm -rf dist"
+  },
+  "keywords": [
+    "ai",
+    "vscode",
+    "extension",
+    "code-generation",
+    "orchestration"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.125.0",
+    "typescript": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2"
+  }
+}
