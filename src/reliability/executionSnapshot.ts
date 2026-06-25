@@ -189,60 +189,77 @@ export class SnapshotManager {
    * LOAD SNAPSHOT
    * 
    * Load a previous snapshot for replay or debugging
+   * @returns The snapshot, or null if the file does not exist
+   * @throws {Error} When the file exists but cannot be parsed or is corrupted
    */
   public loadSnapshot(snapshotId: string): ExecutionSnapshot | null {
-    try {
-      const filepath = path.join(this.snapshotDir, `${snapshotId}.json`);
+    const filepath = path.join(this.snapshotDir, `${snapshotId}.json`);
 
-      if (!fs.existsSync(filepath)) {
-        return null;
-      }
-
-      const data = fs.readFileSync(filepath, "utf-8");
-      const snapshot = JSON.parse(data) as ExecutionSnapshot;
-
-      // Validate hash
-      const originalHash = snapshot.hash;
-      snapshot.hash = ""; // Temporarily clear for recalculation
-      const calculatedHash = this.calculateHash(snapshot);
-
-      if (originalHash !== calculatedHash) {
-        throw new Error("Snapshot hash mismatch - data may be corrupted");
-      }
-
-      snapshot.hash = originalHash; // Restore
-      snapshot.timestamp = new Date(snapshot.timestamp);
-
-      return snapshot;
-    } catch (error) {
+    if (!fs.existsSync(filepath)) {
       return null;
     }
+
+    const data = fs.readFileSync(filepath, "utf-8");
+    let snapshot: ExecutionSnapshot;
+
+    try {
+      snapshot = JSON.parse(data) as ExecutionSnapshot;
+    } catch (parseError) {
+      throw new Error(
+        `Snapshot ${snapshotId} contains invalid JSON: ${
+          parseError instanceof Error ? parseError.message : String(parseError)
+        }`
+      );
+    }
+
+    // Validate hash
+    const originalHash = snapshot.hash;
+    snapshot.hash = ""; // Temporarily clear for recalculation
+    const calculatedHash = this.calculateHash(snapshot);
+
+    if (originalHash !== calculatedHash) {
+      throw new Error(
+        `Snapshot ${snapshotId} hash mismatch - data may be corrupted (expected: ${originalHash}, got: ${calculatedHash})`
+      );
+    }
+
+    snapshot.hash = originalHash; // Restore
+    snapshot.timestamp = new Date(snapshot.timestamp);
+
+    return snapshot;
   }
 
   /**
    * LIST ALL SNAPSHOTS
    * 
-   * Get all saved snapshots for this project
+   * Get all saved snapshots for this project.
+   * Skips individual files that fail to parse (logs warning), but throws
+   * if the snapshot directory itself cannot be read.
    */
   public listSnapshots(): ExecutionSnapshot[] {
-    try {
-      if (!fs.existsSync(this.snapshotDir)) {
-        return [];
-      }
-
-      const files = fs.readdirSync(this.snapshotDir).filter((f) => f.endsWith(".json"));
-
-      return files
-        .map((file) => {
-          const data = fs.readFileSync(path.join(this.snapshotDir, file), "utf-8");
-          const snapshot = JSON.parse(data) as ExecutionSnapshot;
-          snapshot.timestamp = new Date(snapshot.timestamp);
-          return snapshot;
-        })
-        .sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
-    } catch (error) {
+    if (!fs.existsSync(this.snapshotDir)) {
       return [];
     }
+
+    const files = fs.readdirSync(this.snapshotDir).filter((f) => f.endsWith(".json"));
+    const snapshots: ExecutionSnapshot[] = [];
+
+    for (const file of files) {
+      try {
+        const data = fs.readFileSync(path.join(this.snapshotDir, file), "utf-8");
+        const snapshot = JSON.parse(data) as ExecutionSnapshot;
+        snapshot.timestamp = new Date(snapshot.timestamp);
+        snapshots.push(snapshot);
+      } catch (error) {
+        console.warn(
+          `[SnapshotManager] Skipping unreadable snapshot file ${file}: ${
+            error instanceof Error ? error.message : String(error)
+          }`
+        );
+      }
+    }
+
+    return snapshots.sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
   }
 
   /**
@@ -307,32 +324,43 @@ export class SnapshotManager {
   /**
    * DELETE OLD SNAPSHOTS
    * 
-   * Keep disk usage reasonable
-   * Keep only last N snapshots per project
+   * Keep disk usage reasonable.
+   * Keep only last N snapshots per project.
+   * @returns Number of snapshots deleted
+   * @throws {Error} When the snapshot directory cannot be read
    */
   public cleanupOldSnapshots(keepCount: number = 50): number {
-    try {
-      const snapshots = this.listSnapshots();
+    const snapshots = this.listSnapshots();
 
-      if (snapshots.length <= keepCount) {
-        return 0;
-      }
+    if (snapshots.length <= keepCount) {
+      return 0;
+    }
 
-      const toDelete = snapshots.slice(keepCount);
-      let deleted = 0;
+    const toDelete = snapshots.slice(keepCount);
+    let deleted = 0;
+    const errors: string[] = [];
 
-      for (const snapshot of toDelete) {
-        const filepath = path.join(this.snapshotDir, `${snapshot.snapshotId}.json`);
+    for (const snapshot of toDelete) {
+      const filepath = path.join(this.snapshotDir, `${snapshot.snapshotId}.json`);
+      try {
         if (fs.existsSync(filepath)) {
           fs.unlinkSync(filepath);
           deleted++;
         }
+      } catch (error) {
+        errors.push(
+          `${snapshot.snapshotId}: ${error instanceof Error ? error.message : String(error)}`
+        );
       }
-
-      return deleted;
-    } catch (error) {
-      return 0;
     }
+
+    if (errors.length > 0) {
+      console.warn(
+        `[SnapshotManager] Failed to delete ${errors.length} snapshot(s): ${errors.join("; ")}`
+      );
+    }
+
+    return deleted;
   }
 
   /**

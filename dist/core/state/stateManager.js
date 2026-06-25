@@ -51,6 +51,7 @@ class StateManager {
     }
     /**
      * Load entire project state
+     * @throws {StateLoadError} When state file exists but cannot be parsed (corruption)
      */
     static load() {
         this.initialize();
@@ -63,17 +64,25 @@ class StateManager {
             return JSON.parse(data);
         }
         catch (error) {
-            console.warn("Failed to load state, creating new:", error);
-            return this.createEmpty();
+            const wrappedError = new Error(`Failed to load state from ${filePath}: ${error instanceof Error ? error.message : String(error)}. The state file may be corrupted.`);
+            wrappedError.code = "STATE_LOAD_ERROR";
+            wrappedError.filePath = filePath;
+            throw wrappedError;
         }
     }
     /**
      * Save state to disk
+     * @throws {Error} When state cannot be written (permissions, disk full)
      */
     static save(state) {
         this.initialize();
         const filePath = path.join(this.STATE_DIR, this.PROJECT_MAP_FILE);
-        fs.writeFileSync(filePath, JSON.stringify(state, null, 2));
+        try {
+            fs.writeFileSync(filePath, JSON.stringify(state, null, 2));
+        }
+        catch (error) {
+            throw new Error(`Failed to save state to ${filePath}: ${error instanceof Error ? error.message : String(error)}`);
+        }
     }
     /**
      * Update step status

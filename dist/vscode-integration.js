@@ -243,12 +243,16 @@ Total Executions: ${state.history.length}
      */
     loadConfig() {
         const config = vscode.workspace.getConfiguration("ai-os");
-        return {
+        const providerConfig = {
             provider: config.get("provider") || "openrouter",
             apiKey: config.get("apiKey") ||
                 process.env.OPENROUTER_API_KEY ||
                 process.env.GITHUB_TOKEN,
         };
+        if (!providerConfig.apiKey) {
+            vscode.window.showWarningMessage("AI OS: No API key configured. Set ai-os.apiKey in settings or OPENROUTER_API_KEY environment variable.");
+        }
+        return providerConfig;
     }
     /**
      * Update status bar
@@ -282,10 +286,17 @@ exports.AIExtensionController = AIExtensionController;
  * Activation function - called when extension starts
  */
 function activate(context) {
-    console.log("AI OS Engine activating...");
-    const controller = new AIExtensionController(context);
-    context.subscriptions.push(controller);
-    console.log("AI OS Engine active!");
+    try {
+        console.log("AI OS Engine activating...");
+        const controller = new AIExtensionController(context);
+        context.subscriptions.push(controller);
+        console.log("AI OS Engine active!");
+    }
+    catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error(`AI OS Engine activation failed: ${message}`);
+        vscode.window.showErrorMessage(`AI OS Engine failed to activate: ${message}`);
+    }
 }
 /**
  * Deactivation function - called when extension stops

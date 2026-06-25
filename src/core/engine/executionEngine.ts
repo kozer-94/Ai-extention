@@ -106,24 +106,35 @@ export class ExecutionEngine {
     const results: ExecutionResult[] = [];
     const maxSteps = state.steps.length;
 
+    if (maxSteps === 0) {
+      return results;
+    }
+
     while (state.currentStep < maxSteps) {
       const currentIndex = state.currentStep;
 
       const result = await this.runStep(state);
       results.push(result);
 
-      // ❌ stop immediately on failure
+      // Stop immediately on failure
       if (!result.success) break;
 
-      // ✅ safety: prevent infinite loop / duplicate execution
+      // Safety: prevent infinite loop / duplicate execution
       if (state.currentStep === currentIndex) {
-        console.warn("⚠️ Step did not advance — forcing next step");
         state.currentStep++;
       }
 
-      // ✅ hard stop if stuck
+      // Hard stop if stuck in unexpected loop
       if (results.length > maxSteps + 2) {
-        throw new Error("Execution loop detected");
+        results.push({
+          success: false,
+          output: `Execution loop detected after ${results.length} iterations (expected max ${maxSteps} steps)`,
+          stepId: state.currentStep,
+          modelUsed: "error",
+          tokensUsed: 0,
+          timestamp: Date.now(),
+        });
+        break;
       }
 
       await new Promise((r) => setTimeout(r, 100));

@@ -12,10 +12,12 @@ export declare class StateManager {
     static initialize(): void;
     /**
      * Load entire project state
+     * @throws {StateLoadError} When state file exists but cannot be parsed (corruption)
      */
     static load(): ProjectMap;
     /**
      * Save state to disk
+     * @throws {Error} When state cannot be written (permissions, disk full)
      */
     static save(state: ProjectMap): void;
     /**

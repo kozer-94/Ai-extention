@@ -20,8 +20,12 @@ export class SystemLogger {
 
     console.log(fullEntry);
 
-    if (fs.existsSync(path.dirname(this.logFile))) {
-      fs.appendFileSync(this.logFile, fullEntry + "\n");
+    try {
+      if (fs.existsSync(path.dirname(this.logFile))) {
+        fs.appendFileSync(this.logFile, fullEntry + "\n");
+      }
+    } catch {
+      // File logging is best-effort; never crash the caller
     }
   }
 
