@@ -13,6 +13,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SandboxManager = exports.StepSandbox = void 0;
+const shared_1 = require("../shared");
 /**
  * StepSandbox - Execute steps in isolation
  */
@@ -22,8 +23,8 @@ class StepSandbox {
         this.status = "created";
         this.error = null;
         this.sandboxId = sandboxId;
-        this.initialState = JSON.parse(JSON.stringify(projectState)); // Deep copy
-        this.currentState = JSON.parse(JSON.stringify(projectState)); // Deep copy
+        this.initialState = (0, shared_1.deepCopy)(projectState);
+        this.currentState = (0, shared_1.deepCopy)(projectState);
     }
     /**
      * START SANDBOX
@@ -95,7 +96,7 @@ class StepSandbox {
      * Current state within sandbox
      */
     getState() {
-        return JSON.parse(JSON.stringify(this.currentState));
+        return (0, shared_1.deepCopy)(this.currentState);
     }
     /**
      * GET CHANGES

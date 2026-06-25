@@ -13,6 +13,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.StreamingProvider = void 0;
 const debug_utils_1 = require("../debug-utils");
+const shared_1 = require("../shared");
 /**
  * StreamingProvider - Executes with streaming, retries, and metrics
  */
@@ -43,34 +44,20 @@ class StreamingProvider {
                 this.retryStrategy.attempt++;
                 if (this.retryStrategy.attempt >= this.retryStrategy.maxAttempts) {
                     debug_utils_1.SystemLogger.error(`❌ Max retries (${this.retryStrategy.maxAttempts}) exceeded for step: ${step.id}`);
-                    return {
-                        success: false,
-                        output: "",
-                        stepId: step.id,
-                        timestamp: Date.now(),
-                        tokensUsed: 0,
-                        modelUsed: "unknown",
-                        error: `Failed after ${this.retryStrategy.maxAttempts} attempts: ${String(error)}`,
-                    };
+                    return (0, shared_1.createFailedResult)(step.id, `Failed after ${this.retryStrategy.maxAttempts} attempts: ${String(error)}`, "unknown");
                 }
                 // Calculate backoff delay
-                const delayMs = this.retryStrategy.delayMs *
-                    Math.pow(this.retryStrategy.backoffMultiplier, this.retryStrategy.attempt - 1);
+                const delayMs = (0, shared_1.calculateBackoffMs)(this.retryStrategy.attempt, {
+                    baseDelayMs: this.retryStrategy.delayMs,
+                    multiplier: this.retryStrategy.backoffMultiplier,
+                });
                 debug_utils_1.SystemLogger.warn(`⚠️ Attempt ${this.retryStrategy.attempt} failed, retrying in ${delayMs}ms...`);
                 streamCallback(`\n⏳ Retry attempt ${this.retryStrategy.attempt}...\n`);
                 // Wait before retry
                 await new Promise((resolve) => setTimeout(resolve, delayMs));
             }
         }
-        return {
-            success: false,
-            output: "",
-            stepId: step.id,
-            timestamp: Date.now(),
-            tokensUsed: 0,
-            modelUsed: "unknown",
-            error: "All retry attempts exhausted",
-        };
+        return (0, shared_1.createFailedResult)(step.id, "All retry attempts exhausted", "unknown");
     }
     /**
      * Internal execution with streaming
@@ -159,31 +146,6 @@ class StreamingProvider {
             throughputTokensPerSec: chunkCount > 0 ? (chunkCount * 1000) / totalLatencyMs : 0,
             avgChunkSizeBytes: chunkCount > 0 ? Math.round(outputBytes / chunkCount) : 0,
         };
-    }
-    /**
-     * Check if error is retryable
-     */
-    isRetryableError(error) {
-        const errorStr = String(error);
-        // Network errors
-        if (errorStr.includes("ECONNREFUSED") ||
-            errorStr.includes("ETIMEDOUT") ||
-            errorStr.includes("ENOTFOUND")) {
-            return true;
-        }
-        // Rate limiting
-        if (errorStr.includes("429") || errorStr.includes("too many requests")) {
-            return true;
-        }
-        // Server errors (5xx)
-        if (errorStr.includes("500") || errorStr.includes("502") || errorStr.includes("503")) {
-            return true;
-        }
-        // Timeout
-        if (errorStr.includes("timeout") || errorStr.includes("TIMEOUT")) {
-            return true;
-        }
-        return false;
     }
 }
 exports.StreamingProvider = StreamingProvider;

@@ -5,6 +5,7 @@ const stateManager_1 = require("../state/stateManager");
 const contextCompiler_1 = require("../context/contextCompiler");
 const modelRouter_1 = require("../router/modelRouter");
 const providerAbstraction_1 = require("../../providers/providerAbstraction");
+const shared_1 = require("../../shared");
 class ExecutionEngine {
     constructor(providerConfig) {
         this.providerConfig = providerConfig;
@@ -17,14 +18,7 @@ class ExecutionEngine {
             ? state.steps[state.currentStep]
             : undefined;
         if (!step) {
-            return {
-                success: false,
-                output: "No more steps to execute",
-                stepId: -1,
-                modelUsed: "none",
-                tokensUsed: 0,
-                timestamp: Date.now(),
-            };
+            return (0, shared_1.createFailedResult)(-1, "No more steps to execute", "none");
         }
         try {
             stateManager_1.StateManager.updateStepStatus(step.id, "running", state);
@@ -55,25 +49,11 @@ class ExecutionEngine {
             stateManager_1.StateManager.recordExecution(record, state);
             stateManager_1.StateManager.updateStepStatus(step.id, "done", state);
             stateManager_1.StateManager.nextStep(state);
-            return {
-                success: true,
-                output: aiResponse.content || fullOutput,
-                stepId: step.id,
-                modelUsed: aiResponse.model,
-                tokensUsed: aiResponse.tokensUsed,
-                timestamp: Date.now(),
-            };
+            return (0, shared_1.createSuccessResult)(step.id, aiResponse.content || fullOutput, aiResponse.model, aiResponse.tokensUsed);
         }
         catch (error) {
             stateManager_1.StateManager.updateStepStatus(step.id, "failed", state);
-            return {
-                success: false,
-                output: `Execution failed: ${error}`,
-                stepId: step.id,
-                modelUsed: "error",
-                tokensUsed: 0,
-                timestamp: Date.now(),
-            };
+            return (0, shared_1.createFailedResult)(step.id, `Execution failed: ${error}`);
         }
     }
     /**
@@ -129,24 +109,10 @@ class ExecutionEngine {
                 tokensUsed: aiResponse.tokensUsed,
             };
             stateManager_1.StateManager.recordExecution(record, state);
-            return {
-                success: true,
-                output: aiResponse.content || fullOutput,
-                stepId: -1,
-                modelUsed: aiResponse.model,
-                tokensUsed: aiResponse.tokensUsed,
-                timestamp: Date.now(),
-            };
+            return (0, shared_1.createSuccessResult)(-1, aiResponse.content || fullOutput, aiResponse.model, aiResponse.tokensUsed);
         }
         catch (error) {
-            return {
-                success: false,
-                output: `Surgical edit failed: ${error}`,
-                stepId: -1,
-                modelUsed: "error",
-                tokensUsed: 0,
-                timestamp: Date.now(),
-            };
+            return (0, shared_1.createFailedResult)(-1, `Surgical edit failed: ${error}`);
         }
     }
 }

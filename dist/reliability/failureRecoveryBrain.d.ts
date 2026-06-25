@@ -26,9 +26,9 @@ export interface RecoveryDecision {
     retryAfterMs?: number;
 }
 /**
- * Error classification - what kind of failure
+ * Error classification - re-exported from shared utilities
  */
-export type ErrorCategory = "transient" | "permanent" | "resource" | "timeout" | "unknown";
+export type { ErrorCategory } from "../shared";
 /**
  * FailureRecoveryBrain - Smart failure handling
  *
@@ -57,9 +57,7 @@ export declare class FailureRecoveryBrain {
         currentQueueLength: number;
     }): RecoveryDecision;
     /**
-     * CLASSIFY ERROR
-     *
-     * Is this transient, permanent, resource, timeout, or unknown?
+     * CLASSIFY ERROR - delegates to shared utility
      */
     private classifyError;
     /**
@@ -75,9 +73,7 @@ export declare class FailureRecoveryBrain {
      */
     executeRecovery(decision: RecoveryDecision, onRetry?: (delayMs: number) => Promise<void>, onSkip?: () => Promise<void>, onRollback?: () => Promise<void>): Promise<boolean>;
     /**
-     * CALCULATE BACKOFF
-     *
-     * Exponential backoff: 1s, 2s, 4s, 8s
+     * CALCULATE BACKOFF - delegates to shared utility
      */
     private calculateBackoffMs;
     /**

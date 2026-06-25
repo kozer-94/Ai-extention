@@ -13,6 +13,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.FailureRecoveryBrain = void 0;
+const shared_1 = require("../shared");
 /**
  * FailureRecoveryBrain - Smart failure handling
  *
@@ -52,45 +53,10 @@ class FailureRecoveryBrain {
         return decision;
     }
     /**
-     * CLASSIFY ERROR
-     *
-     * Is this transient, permanent, resource, timeout, or unknown?
+     * CLASSIFY ERROR - delegates to shared utility
      */
     classifyError(error) {
-        const message = error.message.toLowerCase();
-        // Transient errors (likely to succeed on retry)
-        if (message.includes("timeout") ||
-            message.includes("econnrefused") ||
-            message.includes("econnreset") ||
-            message.includes("etimedout") ||
-            message.includes("429") || // Rate limit
-            message.includes("503") || // Service unavailable
-            message.includes("502") // Bad gateway
-        ) {
-            return "transient";
-        }
-        // Resource errors
-        if (message.includes("memory") ||
-            message.includes("out of") ||
-            message.includes("heap") ||
-            message.includes("enomem")) {
-            return "resource";
-        }
-        // Timeout
-        if (message.includes("timeout") || message.includes("exceeded")) {
-            return "timeout";
-        }
-        // Permanent errors (unlikely to succeed on retry)
-        if (message.includes("not found") ||
-            message.includes("invalid") ||
-            message.includes("unauthorized") ||
-            message.includes("forbidden") ||
-            message.includes("404") ||
-            message.includes("401") ||
-            message.includes("403")) {
-            return "permanent";
-        }
-        return "unknown";
+        return (0, shared_1.classifyError)(error);
     }
     /**
      * MAKE RECOVERY DECISION
@@ -210,12 +176,10 @@ class FailureRecoveryBrain {
         }
     }
     /**
-     * CALCULATE BACKOFF
-     *
-     * Exponential backoff: 1s, 2s, 4s, 8s
+     * CALCULATE BACKOFF - delegates to shared utility
      */
     calculateBackoffMs(attemptNumber) {
-        return 1000 * Math.pow(2, attemptNumber - 1);
+        return (0, shared_1.calculateBackoffMs)(attemptNumber);
     }
     /**
      * IS STEP CRITICAL
