@@ -9,6 +9,14 @@ export class OpenCodeProvider {
   }
 
   async call(req: AIProviderRequest): Promise<AIProviderResponse> {
+    if (!this.config.apiKey) {
+      throw new Error("OpenCode API key not configured");
+    }
+
+    if (!req.prompt || req.prompt.trim().length === 0) {
+      throw new Error("Prompt cannot be empty");
+    }
+
     const res = await fetch("https://api.opencode.ai/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -29,8 +37,7 @@ export class OpenCodeProvider {
     });
 
     if (!res.ok) {
-      const txt = await res.text();
-      throw new Error(`OpenCode API Error: ${res.status} ${txt}`);
+      throw new Error(`OpenCode API Error: ${res.status}`);
     }
 
     const data: any = await res.json();

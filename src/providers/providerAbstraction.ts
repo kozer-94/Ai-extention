@@ -53,6 +53,10 @@ export class OpenRouterProvider extends AIProvider {
       throw new Error("OpenCode API key not configured");
     }
 
+    if (!request.prompt || request.prompt.trim().length === 0) {
+      throw new Error("Prompt cannot be empty");
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/chat/completions`, {
         method: "POST",
@@ -75,8 +79,7 @@ export class OpenRouterProvider extends AIProvider {
       });
 
       if (!response || !response.ok) {
-        const text = await response.text().catch(() => "");
-        throw new Error(`OpenCode HTTP Error: ${response.status} ${text}`);
+        throw new Error(`OpenCode HTTP Error: ${response.status}`);
       }
 
       const data: any = await response.json();
@@ -113,6 +116,10 @@ export class GitHubModelsProvider extends AIProvider {
       throw new Error("GitHub Models token not configured");
     }
 
+    if (!request.prompt || request.prompt.trim().length === 0) {
+      throw new Error("Prompt cannot be empty");
+    }
+
     try {
       const response = await fetch(
         `${this.baseURL}/chat/completions`,
@@ -138,7 +145,7 @@ export class GitHubModelsProvider extends AIProvider {
 
       if (!response.ok) {
         throw new Error(
-          `GitHub Models API error: ${response.status} ${response.statusText}`
+          `GitHub Models API error: ${response.status}`
         );
       }
 
@@ -171,6 +178,10 @@ export class AnthropicProvider extends AIProvider {
       throw new Error("Anthropic API key not configured");
     }
 
+    if (!request.prompt || request.prompt.trim().length === 0) {
+      throw new Error("Prompt cannot be empty");
+    }
+
     try {
       const response = await fetch(`${this.baseURL}/v1/messages`, {
         method: "POST",
@@ -193,7 +204,7 @@ export class AnthropicProvider extends AIProvider {
 
       if (!response.ok) {
         throw new Error(
-          `Anthropic API error: ${response.status} ${response.statusText}`
+          `Anthropic API error: ${response.status}`
         );
       }
 

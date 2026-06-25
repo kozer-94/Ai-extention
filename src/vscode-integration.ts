@@ -285,13 +285,22 @@ Total Executions: ${state.history.length}
   private loadConfig(): ProviderConfig {
     const config = vscode.workspace.getConfiguration("ai-os");
 
+    const apiKey =
+      config.get<string>("apiKey") ||
+      process.env.OPENROUTER_API_KEY ||
+      process.env.OPENCODE_API_KEY ||
+      process.env.GITHUB_TOKEN;
+
+    if (!apiKey) {
+      vscode.window.showWarningMessage(
+        "AI OS: No API key configured. Set ai-os.apiKey in settings or provide an environment variable."
+      );
+    }
+
     return {
       provider:
         (config.get("provider") as any) || "openrouter",
-      apiKey:
-        config.get("apiKey") ||
-        process.env.OPENROUTER_API_KEY ||
-        process.env.GITHUB_TOKEN,
+      apiKey,
     };
   }
 
