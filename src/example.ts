@@ -111,13 +111,6 @@ async function exampleSurgicalEdit() {
 (async () => {
   console.log("KEY LOADED:", !!process.env.OPENROUTER_API_KEY);
   console.log("NODE =", process.version);
-  console.log("KEY PREFIX =", process.env.OPENROUTER_API_KEY?.slice(0, 10));
-  console.log("TESTING CONNECTION...");
-
-  const res = await fetch("https://openrouter.ai/api/v1/models");
-  console.log("STATUS =", res.status);
-  console.log(await res.text());
-  process.exit(0);
 
   await exampleProjectExecution();
 

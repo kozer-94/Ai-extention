@@ -258,6 +258,7 @@ export class ControlPlane {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline';">
   <title>AI OS Control Plane</title>
   <style>
     * {
@@ -511,7 +512,7 @@ export class ControlPlane {
           break;
 
         case 'clear-output':
-          document.getElementById('output').innerHTML = '';
+          document.getElementById('output').textContent = '';
           break;
       }
     });
