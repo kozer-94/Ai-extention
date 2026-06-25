@@ -113,8 +113,9 @@ export class GitHubModelsProvider extends AIProvider {
       throw new Error("GitHub Models token not configured");
     }
 
+    let response: Response;
     try {
-      const response = await fetch(
+      response = await fetch(
         `${this.baseURL}/chat/completions`,
         {
           method: "POST",
@@ -135,24 +136,36 @@ export class GitHubModelsProvider extends AIProvider {
           }),
         }
       );
-
-      if (!response.ok) {
-        throw new Error(
-          `GitHub Models API error: ${response.status} ${response.statusText}`
-        );
-      }
-
-      const data: any = await response.json();
-
-      return {
-        content: data.choices[0].message.content,
-        model: request.model,
-        tokensUsed: data.usage?.total_tokens || 0,
-        stopReason: data.choices[0].finish_reason,
-      };
     } catch (error) {
-      throw new Error(`GitHub Models call failed: ${error}`);
+      throw new Error(
+        `GitHub Models network error: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(
+        `GitHub Models API error: HTTP ${response.status} ${response.statusText}${body ? ` - ${body}` : ""}`
+      );
+    }
+
+    const data: any = await response.json();
+    const content = data.choices?.[0]?.message?.content;
+
+    if (!content) {
+      throw new Error(
+        `GitHub Models returned unexpected response structure: missing choices[0].message.content`
+      );
+    }
+
+    return {
+      content,
+      model: request.model,
+      tokensUsed: data.usage?.total_tokens || 0,
+      stopReason: data.choices[0].finish_reason,
+    };
   }
 }
 
@@ -171,8 +184,9 @@ export class AnthropicProvider extends AIProvider {
       throw new Error("Anthropic API key not configured");
     }
 
+    let response: Response;
     try {
-      const response = await fetch(`${this.baseURL}/v1/messages`, {
+      response = await fetch(`${this.baseURL}/v1/messages`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -190,24 +204,39 @@ export class AnthropicProvider extends AIProvider {
           ],
         }),
       });
-
-      if (!response.ok) {
-        throw new Error(
-          `Anthropic API error: ${response.status} ${response.statusText}`
-        );
-      }
-
-      const data: any = await response.json();
-
-      return {
-        content: data.content[0].text,
-        model: request.model,
-        tokensUsed: data.usage.output_tokens + data.usage.input_tokens,
-        stopReason: data.stop_reason,
-      };
     } catch (error) {
-      throw new Error(`Anthropic call failed: ${error}`);
+      throw new Error(
+        `Anthropic network error: ${
+          error instanceof Error ? error.message : String(error)
+        }`
+      );
     }
+
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      throw new Error(
+        `Anthropic API error: HTTP ${response.status} ${response.statusText}${body ? ` - ${body}` : ""}`
+      );
+    }
+
+    const data: any = await response.json();
+    const content = data.content?.[0]?.text;
+
+    if (!content) {
+      throw new Error(
+        `Anthropic returned unexpected response structure: missing content[0].text`
+      );
+    }
+
+    const tokensUsed =
+      (data.usage?.output_tokens || 0) + (data.usage?.input_tokens || 0);
+
+    return {
+      content,
+      model: request.model,
+      tokensUsed,
+      stopReason: data.stop_reason,
+    };
   }
 }
 

@@ -104,8 +104,18 @@ class RuntimeLoop extends events_1.EventEmitter {
                 projectName: this.currentProjectState.name,
                 totalSteps: this.currentProjectState.steps.length,
             });
-            // Start the continuous loop
-            this.loopHandle = setInterval(() => this.heartbeat(), this.config.heartbeatIntervalMs);
+            // Start the continuous loop (catch unhandled rejections from async heartbeat)
+            this.loopHandle = setInterval(() => {
+                this.heartbeat().catch((err) => {
+                    this.state = "error";
+                    this.emit("error", {
+                        type: "error",
+                        message: `Unhandled heartbeat error: ${err instanceof Error ? err.message : String(err)}`,
+                        severity: "error",
+                    });
+                    debug_utils_1.SystemLogger.error(`💥 Unhandled heartbeat error: ${err instanceof Error ? err.message : String(err)}`);
+                });
+            }, this.config.heartbeatIntervalMs);
             debug_utils_1.SystemLogger.info("✅ RuntimeLoop active - executing steps continuously");
         }
         catch (error) {
@@ -439,16 +449,31 @@ class RuntimeLoop extends events_1.EventEmitter {
      * Jump to specific step (for control plane)
      */
     async skipToStep(stepIndex) {
-        if (!this.currentProjectState)
+        if (!this.currentProjectState) {
+            this.emit("error", {
+                type: "error",
+                message: "Cannot skip step: no active project state",
+                severity: "warning",
+            });
             return;
-        await this.orchestrator.skipToStep(stepIndex);
-        this.currentProjectState = this.orchestrator.getState();
-        this.emit("status-update", {
-            type: "status-update",
-            message: `Jumped to step ${stepIndex + 1}`,
-            progress: ((stepIndex + 1) / this.currentProjectState.steps.length) * 100,
-        });
-        debug_utils_1.SystemLogger.info(`⏩ Skipped to step ${stepIndex + 1}`);
+        }
+        try {
+            await this.orchestrator.skipToStep(stepIndex);
+            this.currentProjectState = this.orchestrator.getState();
+            this.emit("status-update", {
+                type: "status-update",
+                message: `Jumped to step ${stepIndex + 1}`,
+                progress: ((stepIndex + 1) / this.currentProjectState.steps.length) * 100,
+            });
+            debug_utils_1.SystemLogger.info(`⏩ Skipped to step ${stepIndex + 1}`);
+        }
+        catch (error) {
+            this.emit("error", {
+                type: "error",
+                message: `Failed to skip to step ${stepIndex + 1}: ${error instanceof Error ? error.message : String(error)}`,
+                severity: "error",
+            });
+        }
     }
     /**
      * RETRY STEP
@@ -456,9 +481,23 @@ class RuntimeLoop extends events_1.EventEmitter {
      * Manually retry failed step
      */
     async retryStep() {
-        if (!this.currentProjectState)
+        if (!this.currentProjectState) {
+            this.emit("error", {
+                type: "error",
+                message: "Cannot retry step: no active project state",
+                severity: "warning",
+            });
             return;
+        }
         const currentStep = this.currentProjectState.steps[this.currentProjectState.currentStep];
+        if (!currentStep) {
+            this.emit("error", {
+                type: "error",
+                message: "Cannot retry: no current step found",
+                severity: "warning",
+            });
+            return;
+        }
         this.retryCount.set(currentStep.id, 0);
         debug_utils_1.SystemLogger.info(`🔄 Retrying step: ${currentStep.title}`);
     }

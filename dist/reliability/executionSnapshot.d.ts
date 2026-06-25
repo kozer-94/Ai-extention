@@ -92,12 +92,16 @@ export declare class SnapshotManager {
      * LOAD SNAPSHOT
      *
      * Load a previous snapshot for replay or debugging
+     * @returns The snapshot, or null if the file does not exist
+     * @throws {Error} When the file exists but cannot be parsed or is corrupted
      */
     loadSnapshot(snapshotId: string): ExecutionSnapshot | null;
     /**
      * LIST ALL SNAPSHOTS
      *
-     * Get all saved snapshots for this project
+     * Get all saved snapshots for this project.
+     * Skips individual files that fail to parse (logs warning), but throws
+     * if the snapshot directory itself cannot be read.
      */
     listSnapshots(): ExecutionSnapshot[];
     /**
@@ -130,8 +134,10 @@ export declare class SnapshotManager {
     /**
      * DELETE OLD SNAPSHOTS
      *
-     * Keep disk usage reasonable
-     * Keep only last N snapshots per project
+     * Keep disk usage reasonable.
+     * Keep only last N snapshots per project.
+     * @returns Number of snapshots deleted
+     * @throws {Error} When the snapshot directory cannot be read
      */
     cleanupOldSnapshots(keepCount?: number): number;
     /**

@@ -80,18 +80,20 @@ class Orchestrator {
     }
     skipToStep(stepIndex) {
         this.state = stateManager_1.StateManager.load();
-        if (stepIndex >= 0 && stepIndex < this.state.steps.length) {
-            this.state.currentStep = stepIndex;
-            stateManager_1.StateManager.save(this.state);
+        if (stepIndex < 0 || stepIndex >= this.state.steps.length) {
+            throw new Error(`Cannot skip to step ${stepIndex}: index out of bounds (valid range: 0-${this.state.steps.length - 1})`);
         }
+        this.state.currentStep = stepIndex;
+        stateManager_1.StateManager.save(this.state);
         return this.state;
     }
     markStepDone(stepIndex) {
         this.state = stateManager_1.StateManager.load();
-        if (stepIndex >= 0 && stepIndex < this.state.steps.length) {
-            stateManager_1.StateManager.updateStepStatus(this.state.steps[stepIndex].id, "done", this.state);
-            this.state = stateManager_1.StateManager.load();
+        if (stepIndex < 0 || stepIndex >= this.state.steps.length) {
+            throw new Error(`Cannot mark step ${stepIndex} as done: index out of bounds (valid range: 0-${this.state.steps.length - 1})`);
         }
+        stateManager_1.StateManager.updateStepStatus(this.state.steps[stepIndex].id, "done", this.state);
+        this.state = stateManager_1.StateManager.load();
         return this.state;
     }
 }

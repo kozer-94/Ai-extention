@@ -196,36 +196,45 @@ class ControlPlane {
      * User clicks buttons → WebView sends message → Control plane executes
      */
     async handleWebViewMessage(message) {
-        switch (message.command) {
-            case "pause":
-                this.runtime.pause("User clicked pause");
-                break;
-            case "resume":
-                this.runtime.resume("User clicked resume");
-                break;
-            case "skip-step":
-                await this.runtime.skipToStep(message.stepIndex);
-                break;
-            case "retry-step":
-                await this.runtime.retryStep();
-                break;
-            case "stop":
-                await this.runtime.stop();
-                this.panel?.dispose();
-                break;
-            case "copy-output":
-                const output = this.outputBuffer.join("");
-                await vscode.env.clipboard.writeText(output);
-                vscode.window.showInformationMessage("Output copied to clipboard");
-                break;
-            case "clear-output":
-                this.outputBuffer = [];
-                if (this.panel) {
-                    this.panel.webview.postMessage({ type: "clear-output" });
+        try {
+            switch (message.command) {
+                case "pause":
+                    this.runtime.pause("User clicked pause");
+                    break;
+                case "resume":
+                    this.runtime.resume("User clicked resume");
+                    break;
+                case "skip-step":
+                    await this.runtime.skipToStep(message.stepIndex);
+                    break;
+                case "retry-step":
+                    await this.runtime.retryStep();
+                    break;
+                case "stop":
+                    await this.runtime.stop();
+                    this.panel?.dispose();
+                    break;
+                case "copy-output": {
+                    const output = this.outputBuffer.join("");
+                    await vscode.env.clipboard.writeText(output);
+                    vscode.window.showInformationMessage("Output copied to clipboard");
+                    break;
                 }
-                break;
-            default:
-                debug_utils_1.SystemLogger.warn(`Unknown command: ${message.command}`);
+                case "clear-output":
+                    this.outputBuffer = [];
+                    if (this.panel) {
+                        this.panel.webview.postMessage({ type: "clear-output" });
+                    }
+                    break;
+                default:
+                    debug_utils_1.SystemLogger.warn(`Unknown command: ${message.command}`);
+            }
+        }
+        catch (error) {
+            const errorMsg = error instanceof Error ? error.message : String(error);
+            debug_utils_1.SystemLogger.error(`Control plane command '${message.command}' failed: ${errorMsg}`);
+            this.appendOutput(`\n\u26a0\ufe0f Command failed: ${errorMsg}\n`);
+            vscode.window.showErrorMessage(`Command failed: ${errorMsg}`);
         }
     }
     /**
