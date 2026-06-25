@@ -8,7 +8,8 @@
     "build": "tsc",
     "dev": "tsc --watch",
     "start": "node dist/src/orchestration/orchestrator.js",
-    "test": "echo \"Tests coming soon\" && exit 0",
+    "test": "jest --forceExit",
+    "test:coverage": "jest --coverage --forceExit",
     "clean": "rm -rf dist"
   },
   "keywords": [
@@ -21,8 +22,11 @@
   "author": "",
   "license": "MIT",
   "devDependencies": {
+    "@types/jest": "^30.0.0",
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.125.0",
+    "jest": "^30.4.2",
+    "ts-jest": "^29.4.11",
     "typescript": "^5.0.0"
   },
   "engines": {
