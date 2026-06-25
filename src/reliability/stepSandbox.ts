@@ -12,6 +12,7 @@
  */
 
 import { ProjectMap, ProjectStep, ExecutionResult } from "../core/context/contextTypes";
+import { deepCopy } from "../shared";
 
 /**
  * Sandbox state - isolated execution environment
@@ -70,8 +71,8 @@ export class StepSandbox {
 
   constructor(sandboxId: string, projectState: ProjectMap, step: ProjectStep) {
     this.sandboxId = sandboxId;
-    this.initialState = JSON.parse(JSON.stringify(projectState)); // Deep copy
-    this.currentState = JSON.parse(JSON.stringify(projectState)); // Deep copy
+    this.initialState = deepCopy(projectState);
+    this.currentState = deepCopy(projectState);
   }
 
   /**
@@ -158,7 +159,7 @@ export class StepSandbox {
    * Current state within sandbox
    */
   public getState(): ProjectMap {
-    return JSON.parse(JSON.stringify(this.currentState));
+    return deepCopy(this.currentState);
   }
 
   /**

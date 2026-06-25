@@ -137,7 +137,7 @@ export declare class ExecutionQueue {
      */
     private updateMetrics;
     /**
-     * GENERATE JOB ID
+     * GENERATE JOB ID - delegates to shared utility
      */
     private generateJobId;
 }

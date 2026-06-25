@@ -14,6 +14,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { ProjectMap, ProjectStep, ExecutionRecord } from "../core/context/contextTypes";
+import { generateId, deepCopy } from "../shared";
 
 /**
  * Complete snapshot of system state before execution
@@ -143,7 +144,7 @@ export class SnapshotManager {
       stepIndex,
       stepId: step.id,
 
-      projectState: JSON.parse(JSON.stringify(projectState)), // Deep copy
+      projectState: deepCopy(projectState),
 
       contextSnapshot: {
         prompt: context.prompt,
@@ -336,14 +337,10 @@ export class SnapshotManager {
   }
 
   /**
-   * GENERATE SNAPSHOT ID
-   * 
-   * Format: snap-<timestamp>-<random>
+   * GENERATE SNAPSHOT ID - delegates to shared utility
    */
   private generateSnapshotId(): string {
-    const timestamp = Date.now().toString(36);
-    const random = Math.random().toString(36).substring(2, 8);
-    return `snap-${timestamp}-${random}`;
+    return generateId("snap");
   }
 
   /**

@@ -14,6 +14,7 @@
  */
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.ExecutionQueue = void 0;
+const shared_1 = require("../shared");
 /**
  * ExecutionQueue - Fair-queued job scheduling with backpressure
  *
@@ -255,10 +256,10 @@ class ExecutionQueue {
         this.totalWaitTimeMs += job.startedAt.getTime() - job.createdAt.getTime();
     }
     /**
-     * GENERATE JOB ID
+     * GENERATE JOB ID - delegates to shared utility
      */
     generateJobId() {
-        return `job-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 8)}`;
+        return (0, shared_1.generateId)("job");
     }
 }
 exports.ExecutionQueue = ExecutionQueue;

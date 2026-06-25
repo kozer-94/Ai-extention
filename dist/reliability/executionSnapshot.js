@@ -48,6 +48,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.SnapshotManager = void 0;
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
+const shared_1 = require("../shared");
 /**
  * SnapshotManager - Create and manage execution snapshots
  *
@@ -96,7 +97,7 @@ class SnapshotManager {
             timestamp: now,
             stepIndex,
             stepId: step.id,
-            projectState: JSON.parse(JSON.stringify(projectState)), // Deep copy
+            projectState: (0, shared_1.deepCopy)(projectState),
             contextSnapshot: {
                 prompt: context.prompt,
                 protocol: context.protocol,
@@ -250,14 +251,10 @@ class SnapshotManager {
         }
     }
     /**
-     * GENERATE SNAPSHOT ID
-     *
-     * Format: snap-<timestamp>-<random>
+     * GENERATE SNAPSHOT ID - delegates to shared utility
      */
     generateSnapshotId() {
-        const timestamp = Date.now().toString(36);
-        const random = Math.random().toString(36).substring(2, 8);
-        return `snap-${timestamp}-${random}`;
+        return (0, shared_1.generateId)("snap");
     }
     /**
      * CALCULATE HASH

@@ -1,0 +1,1 @@
+{"version":3,"file":"errorClassification.d.ts","sourceRoot":"","sources":["../../src/shared/errorClassification.ts"],"names":[],"mappings":"AAAA;;;;;;GAMG;AAEH,MAAM,MAAM,aAAa,GACrB,WAAW,GACX,WAAW,GACX,UAAU,GACV,SAAS,GACT,SAAS,CAAC;AAgCd,wBAAgB,aAAa,CAAC,KAAK,EAAE,KAAK,GAAG,MAAM,GAAG,aAAa,CAUlE;AAED,wBAAgB,gBAAgB,CAAC,KAAK,EAAE,KAAK,GAAG,MAAM,GAAG,OAAO,CAG/D"}

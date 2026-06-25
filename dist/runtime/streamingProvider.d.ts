@@ -44,10 +44,6 @@ export declare class StreamingProvider {
      * Calculate latency metrics
      */
     private calculateMetrics;
-    /**
-     * Check if error is retryable
-     */
-    private isRetryableError;
 }
 /**
  * EXAMPLE USAGE

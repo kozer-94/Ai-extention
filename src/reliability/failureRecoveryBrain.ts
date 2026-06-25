@@ -14,6 +14,10 @@
 import { ExecutionJob } from "./executionQueue";
 import { StepSandbox } from "./stepSandbox";
 import { ExecutionSnapshot } from "./executionSnapshot";
+import {
+  classifyError as sharedClassifyError,
+  calculateBackoffMs,
+} from "../shared";
 
 /**
  * Recovery strategy - how to handle a failure
@@ -32,14 +36,10 @@ export interface RecoveryDecision {
 }
 
 /**
- * Error classification - what kind of failure
+ * Error classification - re-exported from shared utilities
  */
-export type ErrorCategory =
-  | "transient"
-  | "permanent"
-  | "resource"
-  | "timeout"
-  | "unknown";
+export type { ErrorCategory } from "../shared";
+import type { ErrorCategory } from "../shared";
 
 /**
  * FailureRecoveryBrain - Smart failure handling
@@ -99,55 +99,10 @@ export class FailureRecoveryBrain {
   }
 
   /**
-   * CLASSIFY ERROR
-   * 
-   * Is this transient, permanent, resource, timeout, or unknown?
+   * CLASSIFY ERROR - delegates to shared utility
    */
   private classifyError(error: Error): ErrorCategory {
-    const message = error.message.toLowerCase();
-
-    // Transient errors (likely to succeed on retry)
-    if (
-      message.includes("timeout") ||
-      message.includes("econnrefused") ||
-      message.includes("econnreset") ||
-      message.includes("etimedout") ||
-      message.includes("429") || // Rate limit
-      message.includes("503") || // Service unavailable
-      message.includes("502") // Bad gateway
-    ) {
-      return "transient";
-    }
-
-    // Resource errors
-    if (
-      message.includes("memory") ||
-      message.includes("out of") ||
-      message.includes("heap") ||
-      message.includes("enomem")
-    ) {
-      return "resource";
-    }
-
-    // Timeout
-    if (message.includes("timeout") || message.includes("exceeded")) {
-      return "timeout";
-    }
-
-    // Permanent errors (unlikely to succeed on retry)
-    if (
-      message.includes("not found") ||
-      message.includes("invalid") ||
-      message.includes("unauthorized") ||
-      message.includes("forbidden") ||
-      message.includes("404") ||
-      message.includes("401") ||
-      message.includes("403")
-    ) {
-      return "permanent";
-    }
-
-    return "unknown";
+    return sharedClassifyError(error);
   }
 
   /**
@@ -296,12 +251,10 @@ export class FailureRecoveryBrain {
   }
 
   /**
-   * CALCULATE BACKOFF
-   * 
-   * Exponential backoff: 1s, 2s, 4s, 8s
+   * CALCULATE BACKOFF - delegates to shared utility
    */
   private calculateBackoffMs(attemptNumber: number): number {
-    return 1000 * Math.pow(2, attemptNumber - 1);
+    return calculateBackoffMs(attemptNumber);
   }
 
   /**

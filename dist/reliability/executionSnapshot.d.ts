@@ -135,9 +135,7 @@ export declare class SnapshotManager {
      */
     cleanupOldSnapshots(keepCount?: number): number;
     /**
-     * GENERATE SNAPSHOT ID
-     *
-     * Format: snap-<timestamp>-<random>
+     * GENERATE SNAPSHOT ID - delegates to shared utility
      */
     private generateSnapshotId;
     /**

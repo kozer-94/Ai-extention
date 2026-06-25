@@ -13,6 +13,7 @@
 import { Orchestrator } from "../orchestration/orchestrator";
 import { ProjectStep, ExecutionResult } from "../core/context/contextTypes";
 import { SystemLogger } from "../debug-utils";
+import { isRetryableError, calculateBackoffMs, createFailedResult } from "../shared";
 
 /**
  * Stream chunk callback - called for each piece of output
@@ -76,21 +77,18 @@ export class StreamingProvider {
             `❌ Max retries (${this.retryStrategy.maxAttempts}) exceeded for step: ${step.id}`
           );
 
-          return {
-            success: false,
-            output: "",
-            stepId: step.id,
-            timestamp: Date.now(),
-            tokensUsed: 0,
-            modelUsed: "unknown",
-            error: `Failed after ${this.retryStrategy.maxAttempts} attempts: ${String(error)}`,
-          };
+          return createFailedResult(
+            step.id,
+            `Failed after ${this.retryStrategy.maxAttempts} attempts: ${String(error)}`,
+            "unknown"
+          );
         }
 
         // Calculate backoff delay
-        const delayMs =
-          this.retryStrategy.delayMs *
-          Math.pow(this.retryStrategy.backoffMultiplier, this.retryStrategy.attempt - 1);
+        const delayMs = calculateBackoffMs(this.retryStrategy.attempt, {
+          baseDelayMs: this.retryStrategy.delayMs,
+          multiplier: this.retryStrategy.backoffMultiplier,
+        });
 
         SystemLogger.warn(
           `⚠️ Attempt ${this.retryStrategy.attempt} failed, retrying in ${delayMs}ms...`
@@ -103,15 +101,7 @@ export class StreamingProvider {
       }
     }
 
-    return {
-      success: false,
-      output: "",
-      stepId: step.id,
-      timestamp: Date.now(),
-      tokensUsed: 0,
-      modelUsed: "unknown",
-      error: "All retry attempts exhausted",
-    };
+    return createFailedResult(step.id, "All retry attempts exhausted", "unknown");
   }
 
   /**
@@ -235,38 +225,6 @@ export class StreamingProvider {
     };
   }
 
-  /**
-   * Check if error is retryable
-   */
-  private isRetryableError(error: unknown): boolean {
-    const errorStr = String(error);
-
-    // Network errors
-    if (
-      errorStr.includes("ECONNREFUSED") ||
-      errorStr.includes("ETIMEDOUT") ||
-      errorStr.includes("ENOTFOUND")
-    ) {
-      return true;
-    }
-
-    // Rate limiting
-    if (errorStr.includes("429") || errorStr.includes("too many requests")) {
-      return true;
-    }
-
-    // Server errors (5xx)
-    if (errorStr.includes("500") || errorStr.includes("502") || errorStr.includes("503")) {
-      return true;
-    }
-
-    // Timeout
-    if (errorStr.includes("timeout") || errorStr.includes("TIMEOUT")) {
-      return true;
-    }
-
-    return false;
-  }
 }
 
 /**

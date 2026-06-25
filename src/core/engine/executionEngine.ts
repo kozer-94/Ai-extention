@@ -8,6 +8,7 @@ import {
   ProviderConfig,
   ExecutionMode,
 } from "../context/contextTypes";
+import { createFailedResult, createSuccessResult } from "../../shared";
 
 export class ExecutionEngine {
   private providerConfig: ProviderConfig;
@@ -29,14 +30,7 @@ export class ExecutionEngine {
         : undefined;
 
     if (!step) {
-      return {
-        success: false,
-        output: "No more steps to execute",
-        stepId: -1,
-        modelUsed: "none",
-        tokensUsed: 0,
-        timestamp: Date.now(),
-      };
+      return createFailedResult(-1, "No more steps to execute", "none");
     }
 
     try {
@@ -77,25 +71,16 @@ export class ExecutionEngine {
       StateManager.updateStepStatus(step.id, "done", state);
       StateManager.nextStep(state);
 
-      return {
-        success: true,
-        output: aiResponse.content || fullOutput,
-        stepId: step.id,
-        modelUsed: aiResponse.model,
-        tokensUsed: aiResponse.tokensUsed,
-        timestamp: Date.now(),
-      };
+      return createSuccessResult(
+        step.id,
+        aiResponse.content || fullOutput,
+        aiResponse.model,
+        aiResponse.tokensUsed
+      );
     } catch (error) {
       StateManager.updateStepStatus(step.id, "failed", state);
 
-      return {
-        success: false,
-        output: `Execution failed: ${error}`,
-        stepId: step.id,
-        modelUsed: "error",
-        tokensUsed: 0,
-        timestamp: Date.now(),
-      };
+      return createFailedResult(step.id, `Execution failed: ${error}`);
     }
   }
 
@@ -168,23 +153,14 @@ export class ExecutionEngine {
 
       StateManager.recordExecution(record, state);
 
-      return {
-        success: true,
-        output: aiResponse.content || fullOutput,
-        stepId: -1,
-        modelUsed: aiResponse.model,
-        tokensUsed: aiResponse.tokensUsed,
-        timestamp: Date.now(),
-      };
+      return createSuccessResult(
+        -1,
+        aiResponse.content || fullOutput,
+        aiResponse.model,
+        aiResponse.tokensUsed
+      );
     } catch (error) {
-      return {
-        success: false,
-        output: `Surgical edit failed: ${error}`,
-        stepId: -1,
-        modelUsed: "error",
-        tokensUsed: 0,
-        timestamp: Date.now(),
-      };
+      return createFailedResult(-1, `Surgical edit failed: ${error}`);
     }
   }
 }

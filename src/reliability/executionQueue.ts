@@ -12,6 +12,8 @@
  * - SLA management (deadlines, timeouts)
  */
 
+import { generateId } from "../shared";
+
 /**
  * Execution job - represents one step execution request
  */
@@ -356,10 +358,10 @@ export class ExecutionQueue {
   }
 
   /**
-   * GENERATE JOB ID
+   * GENERATE JOB ID - delegates to shared utility
    */
   private generateJobId(): string {
-    return `job-${Date.now().toString(36)}-${Math.random().toString(36).substring(2, 8)}`;
+    return generateId("job");
   }
 }
 
